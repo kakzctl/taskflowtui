@@ -25,6 +25,7 @@ use ratatui::{
 };
 use storage::Database;
 use task::{Priority, Task, TaskStatus};
+use unicode_width::UnicodeWidthStr;
 
 type AppTerminal = Terminal<CrosstermBackend<Stdout>>;
 
@@ -979,8 +980,29 @@ fn render(frame: &mut ratatui::Frame<'_>, app: &App) {
     frame.render_widget(footer, sections[2]);
 }
 
+fn centered_task_form_rect(area: Rect) -> Rect {
+    let width = 72.min(area.width);
+    let height = 15.min(area.height);
+    let vertical_offset = area.height.saturating_sub(height) / 2;
+    let horizontal_offset = area.width.saturating_sub(width) / 2;
+
+    Rect::new(
+        area.x.saturating_add(horizontal_offset),
+        area.y.saturating_add(vertical_offset),
+        width,
+        height,
+    )
+}
+
+fn input_cursor_position(area: Rect, value: &str) -> (u16, u16) {
+    let max_offset = area.width.saturating_sub(1) as usize;
+    let cursor_offset = value.width().min(max_offset) as u16;
+
+    (area.x.saturating_add(cursor_offset), area.y)
+}
+
 fn render_task_form(frame: &mut ratatui::Frame<'_>, area: Rect, form: &TaskForm) {
-    let popup = centered_rect(area, 72, 15);
+    let popup = centered_task_form_rect(area);
     frame.render_widget(Clear, popup);
 
     let title = if form.editing_id.is_some() {
@@ -1017,13 +1039,17 @@ fn render_task_form(frame: &mut ratatui::Frame<'_>, area: Rect, form: &TaskForm)
         .split(popup);
 
     let title_label = Paragraph::new("Title *").style(title_style);
+    let title_input_block = Block::default().borders(Borders::ALL);
+    let title_input_area = title_input_block.inner(form_layout[1]);
     let title_input = Paragraph::new(form.title.as_str())
         .style(title_style)
-        .block(Block::default().borders(Borders::ALL));
+        .block(title_input_block);
     let description_label = Paragraph::new("Description").style(description_style);
+    let description_input_block = Block::default().borders(Borders::ALL);
+    let description_input_area = description_input_block.inner(form_layout[3]);
     let description_input = Paragraph::new(form.description.as_str())
         .style(description_style)
-        .block(Block::default().borders(Borders::ALL));
+        .block(description_input_block);
     let hints =
         Paragraph::new("Tab: switch field  Enter: next/save  Ctrl+U: clear field  Esc: cancel");
 
@@ -1033,6 +1059,13 @@ fn render_task_form(frame: &mut ratatui::Frame<'_>, area: Rect, form: &TaskForm)
     frame.render_widget(description_label, form_layout[2]);
     frame.render_widget(description_input, form_layout[3]);
     frame.render_widget(hints, form_layout[4]);
+
+    let cursor_position = if form.active_field == 0 {
+        input_cursor_position(title_input_area, &form.title)
+    } else {
+        input_cursor_position(description_input_area, &form.description)
+    };
+    frame.set_cursor_position(cursor_position);
 }
 
 fn render_project_form(frame: &mut ratatui::Frame<'_>, area: Rect, form: &ProjectForm) {
@@ -1070,9 +1103,31 @@ fn render_project_form(frame: &mut ratatui::Frame<'_>, area: Rect, form: &Projec
 
 #[cfg(test)]
 mod tests {
-    use super::{App, Focus, ProjectForm, TaskForm};
+    use super::{
+        App, Focus, ProjectForm, TaskForm, centered_task_form_rect, input_cursor_position,
+    };
     use crate::task::{Priority, TaskStatus};
     use crossterm::event::{KeyCode, KeyModifiers};
+    use ratatui::layout::Rect;
+
+    #[test]
+    fn task_form_popup_is_centered_and_fits_narrow_terminals() {
+        let wide = centered_task_form_rect(Rect::new(0, 0, 120, 40));
+        assert_eq!(wide, Rect::new(24, 12, 72, 15));
+
+        let narrow = centered_task_form_rect(Rect::new(0, 0, 60, 20));
+        assert_eq!(narrow, Rect::new(0, 2, 60, 15));
+    }
+
+    #[test]
+    fn task_form_cursor_tracks_end_of_input_and_respects_field_width() {
+        let input_area = Rect::new(10, 8, 8, 1);
+        assert_eq!(input_cursor_position(input_area, "Rust"), (14, 8));
+        assert_eq!(input_cursor_position(input_area, "123456789"), (17, 8));
+
+        let unicode_area = Rect::new(4, 3, 8, 1);
+        assert_eq!(input_cursor_position(unicode_area, "界"), (6, 3));
+    }
 
     #[test]
     fn project_creation_rejects_duplicate_names_case_insensitively() {
