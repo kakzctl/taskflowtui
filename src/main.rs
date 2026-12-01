@@ -1035,8 +1035,22 @@ fn render_task_form(frame: &mut ratatui::Frame<'_>, area: Rect, form: &TaskForm)
     frame.render_widget(hints, form_layout[4]);
 }
 
+fn centered_project_form_rect(area: Rect) -> Rect {
+    let width = 58.min(area.width);
+    let height = 8.min(area.height);
+    let horizontal_offset = area.width.saturating_sub(width) / 2;
+    let vertical_offset = area.height.saturating_sub(height) / 2;
+
+    Rect::new(
+        area.x.saturating_add(horizontal_offset),
+        area.y.saturating_add(vertical_offset),
+        width,
+        height,
+    )
+}
+
 fn render_project_form(frame: &mut ratatui::Frame<'_>, area: Rect, form: &ProjectForm) {
-    let popup = centered_rect(area, 58, 8);
+    let popup = centered_project_form_rect(area);
     frame.render_widget(Clear, popup);
     let title = if form.editing_id.is_some() {
         " Rename project "
@@ -1073,6 +1087,19 @@ mod tests {
     use super::{App, Focus, ProjectForm, TaskForm};
     use crate::task::{Priority, TaskStatus};
     use crossterm::event::{KeyCode, KeyModifiers};
+    use ratatui::layout::Rect;
+
+    #[test]
+    fn project_form_popup_is_centered_and_fits_narrow_terminals() {
+        let wide = centered_project_form_rect(Rect::new(0, 0, 120, 40));
+        assert_eq!(wide, Rect::new(31, 16, 58, 8));
+
+        let narrow = centered_project_form_rect(Rect::new(0, 0, 60, 20));
+        assert_eq!(narrow, Rect::new(1, 6, 58, 8));
+
+        let very_narrow = centered_project_form_rect(Rect::new(0, 0, 40, 12));
+        assert_eq!(very_narrow, Rect::new(0, 2, 40, 8));
+    }
 
     #[test]
     fn project_creation_rejects_duplicate_names_case_insensitively() {
