@@ -25,6 +25,7 @@ use ratatui::{
 };
 use storage::Database;
 use task::{Priority, Task, TaskStatus};
+use unicode_width::UnicodeWidthStr;
 
 type AppTerminal = Terminal<CrosstermBackend<Stdout>>;
 
@@ -995,7 +996,7 @@ fn centered_task_form_rect(area: Rect) -> Rect {
 
 fn input_cursor_position(area: Rect, value: &str) -> (u16, u16) {
     let max_offset = area.width.saturating_sub(1) as usize;
-    let cursor_offset = Line::from(value).width().min(max_offset) as u16;
+    let cursor_offset = value.width().min(max_offset) as u16;
 
     (area.x.saturating_add(cursor_offset), area.y)
 }
@@ -1106,8 +1107,8 @@ mod tests {
         centered_task_form_rect, input_cursor_position, App, Focus, ProjectForm, TaskForm,
     };
     use crate::task::{Priority, TaskStatus};
-    use ratatui::layout::Rect;
     use crossterm::event::{KeyCode, KeyModifiers};
+    use ratatui::layout::Rect;
 
     #[test]
     fn task_form_popup_is_centered_and_fits_narrow_terminals() {
