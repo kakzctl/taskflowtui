@@ -1106,6 +1106,7 @@ mod tests {
         centered_task_form_rect, input_cursor_position, App, Focus, ProjectForm, TaskForm,
     };
     use crate::task::{Priority, TaskStatus};
+    use ratatui::layout::Rect;
     use crossterm::event::{KeyCode, KeyModifiers};
 
     #[test]
