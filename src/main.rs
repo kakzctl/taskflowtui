@@ -1068,8 +1068,22 @@ fn render_task_form(frame: &mut ratatui::Frame<'_>, area: Rect, form: &TaskForm)
     frame.set_cursor_position(cursor_position);
 }
 
+fn centered_project_form_rect(area: Rect) -> Rect {
+    let width = 58.min(area.width);
+    let height = 8.min(area.height);
+    let horizontal_offset = area.width.saturating_sub(width) / 2;
+    let vertical_offset = area.height.saturating_sub(height) / 2;
+
+    Rect::new(
+        area.x.saturating_add(horizontal_offset),
+        area.y.saturating_add(vertical_offset),
+        width,
+        height,
+    )
+}
+
 fn render_project_form(frame: &mut ratatui::Frame<'_>, area: Rect, form: &ProjectForm) {
-    let popup = centered_rect(area, 58, 8);
+    let popup = centered_project_form_rect(area);
     frame.render_widget(Clear, popup);
     let title = if form.editing_id.is_some() {
         " Rename project "
