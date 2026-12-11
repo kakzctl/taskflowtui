@@ -1084,7 +1084,7 @@ fn render_project_form(frame: &mut ratatui::Frame<'_>, area: Rect, form: &Projec
 
 #[cfg(test)]
 mod tests {
-    use super::{centered_project_form_rect, App, Focus, ProjectForm, TaskForm};
+    use super::{App, Focus, ProjectForm, TaskForm, centered_project_form_rect};
     use crate::task::{Priority, TaskStatus};
     use crossterm::event::{KeyCode, KeyModifiers};
     use ratatui::layout::Rect;
